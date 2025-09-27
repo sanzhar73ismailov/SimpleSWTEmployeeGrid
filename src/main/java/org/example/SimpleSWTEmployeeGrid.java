@@ -6,7 +6,6 @@ import org.eclipse.swt.widgets.*;
 import java.util.*;
 import java.util.List;
 
-
 public class SimpleSWTEmployeeGrid {
     private Table table;
     private List<Employee> employees = new ArrayList<>();
@@ -79,6 +78,24 @@ public class SimpleSWTEmployeeGrid {
             this.country = country;
             this.city = city;
         }
+
+        // Метод для автоматического определения страны по городу
+        public String getAutoCountry() {
+            if (country != null && !country.isEmpty()) {
+                return country;
+            }
+            if (city != null && !city.isEmpty()) {
+                String autoCountry = COUNTRY_BY_CITY.get(city);
+                return autoCountry != null ? autoCountry : "";
+            }
+            return "";
+        }
+
+        // Метод для получения отображаемой страны (с автоматическим определением)
+        public String getDisplayCountry() {
+            String autoCountry = getAutoCountry();
+            return autoCountry.isEmpty() ? "[не указана]" : autoCountry;
+        }
     }
 
     public static void main(String[] args) {
@@ -138,7 +155,7 @@ public class SimpleSWTEmployeeGrid {
             TableItem item = new TableItem(table, SWT.NONE);
             item.setText(0, emp.name);
             item.setText(1, emp.gender.isEmpty() ? "[не указан]" : emp.gender);
-            item.setText(2, emp.country.isEmpty() ? "[не указана]" : emp.country);
+            item.setText(2, emp.getDisplayCountry()); // Используем автоматическое определение страны
             item.setText(3, emp.city.isEmpty() ? "[не указан]" : emp.city);
             item.setData(emp);
         }
@@ -179,6 +196,33 @@ public class SimpleSWTEmployeeGrid {
         Button refreshButton = new Button(buttonComposite, SWT.PUSH);
         refreshButton.setText("Обновить");
         refreshButton.addListener(SWT.Selection, e -> refreshTable());
+
+        // Кнопка для проверки автоматического определения страны
+        Button autoDetectButton = new Button(buttonComposite, SWT.PUSH);
+        autoDetectButton.setText("Автоопределение");
+        autoDetectButton.addListener(SWT.Selection, e -> autoDetectCountries());
+    }
+
+    private void autoDetectCountries() {
+        int updatedCount = 0;
+        for (Employee emp : employees) {
+            if ((emp.country == null || emp.country.isEmpty()) &&
+                    emp.city != null && !emp.city.isEmpty()) {
+
+                String autoCountry = COUNTRY_BY_CITY.get(emp.city);
+                if (autoCountry != null && !autoCountry.isEmpty()) {
+                    emp.country = autoCountry;
+                    updatedCount++;
+                }
+            }
+        }
+
+        refreshTable();
+
+        MessageBox mb = new MessageBox(table.getShell(), SWT.ICON_INFORMATION | SWT.OK);
+        mb.setText("Автоопределение");
+        mb.setMessage("Автоматически определено стран для " + updatedCount + " сотрудников");
+        mb.open();
     }
 
     private void showAddDialog() {
@@ -279,6 +323,16 @@ public class SimpleSWTEmployeeGrid {
     private void showEditDialog(int index) {
         Employee emp = employees.get(index);
 
+        // Автоматически определяем страну по городу перед открытием диалога
+        if ((emp.country == null || emp.country.isEmpty()) &&
+                emp.city != null && !emp.city.isEmpty()) {
+
+            String autoCountry = COUNTRY_BY_CITY.get(emp.city);
+            if (autoCountry != null && !autoCountry.isEmpty()) {
+                emp.country = autoCountry;
+            }
+        }
+
         Shell dialog = new Shell(Display.getCurrent(), SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL);
         dialog.setLayout(new GridLayout(2, false));
         dialog.setText("Редактировать сотрудника");
@@ -300,8 +354,11 @@ public class SimpleSWTEmployeeGrid {
         new Label(dialog, SWT.NONE).setText("Страна:");
         Combo countryCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
         countryCombo.setItems("", "Россия", "США", "Германия", "Франция", "Великобритания", "Япония");
-        if (!emp.country.isEmpty()) {
-            countryCombo.setText(emp.country);
+
+        // Используем автоматически определенную страну
+        String displayCountry = emp.getAutoCountry();
+        if (!displayCountry.isEmpty()) {
+            countryCombo.setText(displayCountry);
         } else {
             countryCombo.select(0);
         }
@@ -309,13 +366,14 @@ public class SimpleSWTEmployeeGrid {
         new Label(dialog, SWT.NONE).setText("Город:");
         Combo cityCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
 
-        // При редактировании используем ту же логику, что и при добавлении
-        if (emp.country.isEmpty()) {
-            // Если страна не указана, показываем все города
+        // Определяем, какие города показывать
+        String currentCountry = emp.getAutoCountry();
+        if (currentCountry.isEmpty()) {
+            // Если страна не определена, показываем все города
             cityCombo.setItems(getAllCities());
         } else {
-            // Если страна указана, показываем города только для этой страны
-            String[] cities = CITIES_BY_COUNTRY.getOrDefault(emp.country, new String[]{""});
+            // Если страна определена, показываем города только для этой страны
+            String[] cities = CITIES_BY_COUNTRY.getOrDefault(currentCountry, new String[]{""});
             cityCombo.setItems(cities);
         }
 
@@ -395,6 +453,13 @@ public class SimpleSWTEmployeeGrid {
         employees.add(new Employee("John Smith", "Мужской", "США", "Нью-Йорк"));
         employees.add(new Employee("Hans Müller", "Мужской", "Германия", "Берлин"));
         employees.add(new Employee("Pierre Dubois", "Мужской", "Франция", "Париж"));
+
+        // Сотрудники с городом, но без страны (страна определится автоматически)
+        employees.add(new Employee("Алексей Комаров", "Мужской", "", "Екатеринбург"));
+        employees.add(new Employee("Ольга Новикова", "Женский", "", "Казань"));
+        employees.add(new Employee("Michael Brown", "Мужской", "", "Лос-Анджелес"));
+        employees.add(new Employee("Sophie Martin", "Женский", "", "Марсель"));
+
         employees.add(new Employee("Новый сотрудник", "", "", ""));
     }
 }
