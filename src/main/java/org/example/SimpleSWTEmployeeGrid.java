@@ -3,10 +3,9 @@ import org.eclipse.swt.*;
 import org.eclipse.swt.layout.*;
 import org.eclipse.swt.widgets.*;
 
-import java.util.HashMap;
+import java.util.*;
 import java.util.List;
-import java.util.ArrayList;
-import java.util.Map;
+
 
 public class SimpleSWTEmployeeGrid {
     private Table table;
@@ -14,14 +13,58 @@ public class SimpleSWTEmployeeGrid {
 
     // База данных городов по странам
     private static final Map<String, String[]> CITIES_BY_COUNTRY = new HashMap<>();
+    // База данных стран по городам (для обратного поиска)
+    private static final Map<String, String> COUNTRY_BY_CITY = new HashMap<>();
+
     static {
-        CITIES_BY_COUNTRY.put("Россия", new String[]{"", "Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань"});
-        CITIES_BY_COUNTRY.put("США", new String[]{"", "Нью-Йорк", "Лос-Анджелес", "Чикаго", "Хьюстон", "Майами"});
-        CITIES_BY_COUNTRY.put("Германия", new String[]{"", "Берлин", "Мюнхен", "Гамбург", "Кёльн", "Франкфурт"});
-        CITIES_BY_COUNTRY.put("Франция", new String[]{"", "Париж", "Марсель", "Лион", "Тулуза", "Ницца"});
-        CITIES_BY_COUNTRY.put("Великобритания", new String[]{"", "Лондон", "Манчестер", "Бирмингем", "Ливерпуль", "Глазго"});
-        CITIES_BY_COUNTRY.put("Япония", new String[]{"", "Токио", "Осака", "Киото", "Иокогама", "Нагоя"});
-        CITIES_BY_COUNTRY.put("", new String[]{""}); // Для пустой страны
+        // Заполняем города по странам
+        String[] russiaCities = {"", "Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань"};
+        String[] usaCities = {"", "Нью-Йорк", "Лос-Анджелес", "Чикаго", "Хьюстон", "Майами"};
+        String[] germanyCities = {"", "Берлин", "Мюнхен", "Гамбург", "Кёльн", "Франкфурт"};
+        String[] franceCities = {"", "Париж", "Марсель", "Лион", "Тулуза", "Ницца"};
+        String[] ukCities = {"", "Лондон", "Манчестер", "Бирмингем", "Ливерпуль", "Глазго"};
+        String[] japanCities = {"", "Токио", "Осака", "Киото", "Иокогама", "Нагоя"};
+
+        CITIES_BY_COUNTRY.put("Россия", russiaCities);
+        CITIES_BY_COUNTRY.put("США", usaCities);
+        CITIES_BY_COUNTRY.put("Германия", germanyCities);
+        CITIES_BY_COUNTRY.put("Франция", franceCities);
+        CITIES_BY_COUNTRY.put("Великобритания", ukCities);
+        CITIES_BY_COUNTRY.put("Япония", japanCities);
+        CITIES_BY_COUNTRY.put("", new String[]{""});
+
+        // Заполняем обратную карту город -> страна
+        fillCountryByCityMap("Россия", russiaCities);
+        fillCountryByCityMap("США", usaCities);
+        fillCountryByCityMap("Германия", germanyCities);
+        fillCountryByCityMap("Франция", franceCities);
+        fillCountryByCityMap("Великобритания", ukCities);
+        fillCountryByCityMap("Япония", japanCities);
+    }
+
+    private static void fillCountryByCityMap(String country, String[] cities) {
+        for (String city : cities) {
+            if (!city.isEmpty()) {
+                COUNTRY_BY_CITY.put(city, country);
+            }
+        }
+    }
+
+    // Метод для получения всех городов из базы
+    private static String[] getAllCities() {
+        Set<String> allCitiesSet = new TreeSet<>();
+        for (String[] cities : CITIES_BY_COUNTRY.values()) {
+            for (String city : cities) {
+                if (!city.isEmpty()) {
+                    allCitiesSet.add(city);
+                }
+            }
+        }
+        // Добавляем пустое значение в начало
+        List<String> allCities = new ArrayList<>();
+        allCities.add("");
+        allCities.addAll(allCitiesSet);
+        return allCities.toArray(new String[0]);
     }
 
     public static class Employee {
@@ -159,15 +202,42 @@ public class SimpleSWTEmployeeGrid {
 
         new Label(dialog, SWT.NONE).setText("Город:");
         Combo cityCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
-        cityCombo.setItems(CITIES_BY_COUNTRY.get(""));
+        // При добавлении нового сотрудника показываем ВСЕ города
+        cityCombo.setItems(getAllCities());
         cityCombo.select(0);
 
-        // Обработчик изменения страны
+        // Обработчик изменения страны - фильтруем города
         countryCombo.addListener(SWT.Selection, e -> {
             String selectedCountry = countryCombo.getText();
-            String[] cities = CITIES_BY_COUNTRY.getOrDefault(selectedCountry, new String[]{""});
-            cityCombo.setItems(cities);
+            if (selectedCountry.isEmpty()) {
+                // Если страна не выбрана, показываем все города
+                cityCombo.setItems(getAllCities());
+            } else {
+                // Если выбрана конкретная страна, показываем только ее города
+                String[] cities = CITIES_BY_COUNTRY.getOrDefault(selectedCountry, new String[]{""});
+                cityCombo.setItems(cities);
+            }
             cityCombo.select(0);
+        });
+
+        // Обработчик изменения города - автоматически заполняем страну
+        cityCombo.addListener(SWT.Selection, e -> {
+            String selectedCity = cityCombo.getText();
+            if (!selectedCity.isEmpty()) {
+                String country = COUNTRY_BY_CITY.get(selectedCity);
+                if (country != null) {
+                    countryCombo.setText(country);
+
+                    // После установки страны обновляем список городов для этой страны
+                    String[] cities = CITIES_BY_COUNTRY.getOrDefault(country, new String[]{""});
+                    cityCombo.setItems(cities);
+                    cityCombo.setText(selectedCity); // Восстанавливаем выбранный город
+                }
+            } else {
+                // Если город сброшен, сбрасываем страну и показываем все города
+                countryCombo.select(0);
+                cityCombo.setItems(getAllCities());
+            }
         });
 
         Composite buttons = new Composite(dialog, SWT.NONE);
@@ -178,8 +248,16 @@ public class SimpleSWTEmployeeGrid {
         okButton.setText("OK");
         okButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         okButton.addListener(SWT.Selection, e -> {
+            if (nameText.getText().trim().isEmpty()) {
+                MessageBox mb = new MessageBox(dialog, SWT.ICON_WARNING | SWT.OK);
+                mb.setText("Предупреждение");
+                mb.setMessage("Пожалуйста, введите имя сотрудника");
+                mb.open();
+                return;
+            }
+
             Employee newEmp = new Employee(
-                    nameText.getText(),
+                    nameText.getText().trim(),
                     genderCombo.getText(),
                     countryCombo.getText(),
                     cityCombo.getText()
@@ -230,9 +308,17 @@ public class SimpleSWTEmployeeGrid {
 
         new Label(dialog, SWT.NONE).setText("Город:");
         Combo cityCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
-        // Устанавливаем города для текущей страны
-        String[] cities = CITIES_BY_COUNTRY.getOrDefault(emp.country, new String[]{""});
-        cityCombo.setItems(cities);
+
+        // При редактировании используем ту же логику, что и при добавлении
+        if (emp.country.isEmpty()) {
+            // Если страна не указана, показываем все города
+            cityCombo.setItems(getAllCities());
+        } else {
+            // Если страна указана, показываем города только для этой страны
+            String[] cities = CITIES_BY_COUNTRY.getOrDefault(emp.country, new String[]{""});
+            cityCombo.setItems(cities);
+        }
+
         if (!emp.city.isEmpty()) {
             cityCombo.setText(emp.city);
         } else {
@@ -242,9 +328,32 @@ public class SimpleSWTEmployeeGrid {
         // Обработчик изменения страны
         countryCombo.addListener(SWT.Selection, e -> {
             String selectedCountry = countryCombo.getText();
-            String[] updatedCities = CITIES_BY_COUNTRY.getOrDefault(selectedCountry, new String[]{""});
-            cityCombo.setItems(updatedCities);
+            if (selectedCountry.isEmpty()) {
+                cityCombo.setItems(getAllCities());
+            } else {
+                String[] cities = CITIES_BY_COUNTRY.getOrDefault(selectedCountry, new String[]{""});
+                cityCombo.setItems(cities);
+            }
             cityCombo.select(0);
+        });
+
+        // Обработчик изменения города
+        cityCombo.addListener(SWT.Selection, e -> {
+            String selectedCity = cityCombo.getText();
+            if (!selectedCity.isEmpty()) {
+                String country = COUNTRY_BY_CITY.get(selectedCity);
+                if (country != null) {
+                    countryCombo.setText(country);
+
+                    // Обновляем список городов для выбранной страны
+                    String[] cities = CITIES_BY_COUNTRY.getOrDefault(country, new String[]{""});
+                    cityCombo.setItems(cities);
+                    cityCombo.setText(selectedCity);
+                }
+            } else {
+                countryCombo.select(0);
+                cityCombo.setItems(getAllCities());
+            }
         });
 
         Composite buttons = new Composite(dialog, SWT.NONE);
@@ -255,7 +364,15 @@ public class SimpleSWTEmployeeGrid {
         okButton.setText("OK");
         okButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         okButton.addListener(SWT.Selection, e -> {
-            emp.name = nameText.getText();
+            if (nameText.getText().trim().isEmpty()) {
+                MessageBox mb = new MessageBox(dialog, SWT.ICON_WARNING | SWT.OK);
+                mb.setText("Предупреждение");
+                mb.setMessage("Пожалуйста, введите имя сотрудника");
+                mb.open();
+                return;
+            }
+
+            emp.name = nameText.getText().trim();
             emp.gender = genderCombo.getText();
             emp.country = countryCombo.getText();
             emp.city = cityCombo.getText();
@@ -275,14 +392,9 @@ public class SimpleSWTEmployeeGrid {
     private void initializeSampleData() {
         employees.add(new Employee("Иван Петров", "Мужской", "Россия", "Москва"));
         employees.add(new Employee("Мария Сидорова", "Женский", "Россия", "Санкт-Петербург"));
-        employees.add(new Employee("John Smith", "", "США", "Нью-Йорк"));
+        employees.add(new Employee("John Smith", "Мужской", "США", "Нью-Йорк"));
         employees.add(new Employee("Hans Müller", "Мужской", "Германия", "Берлин"));
         employees.add(new Employee("Pierre Dubois", "Мужской", "Франция", "Париж"));
         employees.add(new Employee("Новый сотрудник", "", "", ""));
-    }
-
-    // Вспомогательный метод для получения городов по стране
-    private String[] getCitiesForCountry(String country) {
-        return CITIES_BY_COUNTRY.getOrDefault(country, new String[]{""});
     }
 }
