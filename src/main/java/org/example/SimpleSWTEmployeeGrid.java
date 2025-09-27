@@ -61,28 +61,19 @@ public class SimpleSWTEmployeeGrid {
         countryColumn.setText("Страна");
         countryColumn.setWidth(150);
 
-        // Добавляем начальные данные
         initializeSampleData();
         refreshTable();
-
-        // Создаем кнопки для управления
         createButtons(parent);
     }
 
     private void refreshTable() {
         table.removeAll();
 
-//        TableItem item = new TableItem(table, SWT.NONE);
-//        item.setText(0, "");
-//        item.setText(1, "");
-//        item.setText(2, "");
-//        item.setData(null);
-
         for (Employee emp : employees) {
             TableItem item = new TableItem(table, SWT.NONE);
             item.setText(0, emp.name);
-            item.setText(1, emp.gender);
-            item.setText(2, emp.country);
+            item.setText(1, emp.gender.isEmpty() ? "[не указан]" : emp.gender);
+            item.setText(2, emp.country.isEmpty() ? "[не указана]" : emp.country);
             item.setData(emp);
         }
     }
@@ -126,12 +117,14 @@ public class SimpleSWTEmployeeGrid {
 
         new Label(dialog, SWT.NONE).setText("Пол:");
         Combo genderCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
-        genderCombo.setItems("Мужской", "Женский");
+        // Пустое значение первым
+        genderCombo.setItems("", "Мужской", "Женский");
         genderCombo.select(0);
 
         new Label(dialog, SWT.NONE).setText("Страна:");
         Combo countryCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
-        countryCombo.setItems("Россия", "США", "Германия", "Франция", "Великобритания", "Япония");
+        // Пустое значение первым
+        countryCombo.setItems("", "Россия", "США", "Германия", "Франция", "Великобритания", "Япония");
         countryCombo.select(0);
 
         Composite buttons = new Composite(dialog, SWT.NONE);
@@ -175,13 +168,23 @@ public class SimpleSWTEmployeeGrid {
 
         new Label(dialog, SWT.NONE).setText("Пол:");
         Combo genderCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
-        genderCombo.setItems("Мужской", "Женский");
-        genderCombo.setText(emp.gender);
+        genderCombo.setItems("", "Мужской", "Женский");
+        // Устанавливаем текущее значение или пустое
+        if (!emp.gender.isEmpty()) {
+            genderCombo.setText(emp.gender);
+        } else {
+            genderCombo.select(0);
+        }
 
         new Label(dialog, SWT.NONE).setText("Страна:");
         Combo countryCombo = new Combo(dialog, SWT.DROP_DOWN | SWT.READ_ONLY);
-        countryCombo.setItems("Россия", "США", "Германия", "Франция", "Великобритания", "Япония");
-        countryCombo.setText(emp.country);
+        countryCombo.setItems("", "Россия", "США", "Германия", "Франция", "Великобритания", "Япония");
+        // Устанавливаем текущее значение или пустое
+        if (!emp.country.isEmpty()) {
+            countryCombo.setText(emp.country);
+        } else {
+            countryCombo.select(0);
+        }
 
         Composite buttons = new Composite(dialog, SWT.NONE);
         buttons.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
@@ -209,7 +212,8 @@ public class SimpleSWTEmployeeGrid {
 
     private void initializeSampleData() {
         employees.add(new Employee("Иван Петров", "Мужской", "Россия"));
-        employees.add(new Employee("Мария Сидорова", "Женский", "Россия"));
-        employees.add(new Employee("John Smith", "Мужской", "США"));
+        employees.add(new Employee("Мария Сидорова", "Женский", ""));
+        employees.add(new Employee("John Smith", "", "США"));
+        employees.add(new Employee("Новый сотрудник", "", ""));
     }
 }
