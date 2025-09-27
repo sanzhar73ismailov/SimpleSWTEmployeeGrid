@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 public class SimpleSWTEmployeeGrid {
     private Table table;
-    private List<Employee> employees = new ArrayList<>();
+    private final List<Employee> employees = new ArrayList<>();
 
     public static class Employee {
         public String name;
@@ -72,14 +72,14 @@ public class SimpleSWTEmployeeGrid {
     private void refreshTable() {
         table.removeAll();
 
-        TableItem item = new TableItem(table, SWT.NONE);
-        item.setText(0, "");
-        item.setText(1, "");
-        item.setText(2, "");
-        item.setData(null);
+//        TableItem item = new TableItem(table, SWT.NONE);
+//        item.setText(0, "");
+//        item.setText(1, "");
+//        item.setText(2, "");
+//        item.setData(null);
 
         for (Employee emp : employees) {
-            item = new TableItem(table, SWT.NONE);
+            TableItem item = new TableItem(table, SWT.NONE);
             item.setText(0, emp.name);
             item.setText(1, emp.gender);
             item.setText(2, emp.country);
